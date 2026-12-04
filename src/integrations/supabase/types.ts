@@ -14,6 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_log: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          id: number
+          role: string
+          target_email: string
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          id?: number
+          role: string
+          target_email: string
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          id?: number
+          role?: string
+          target_email?: string
+        }
+        Relationships: []
+      }
+      order_events: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: number
+          order_id: string
+          status: string
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: number
+          order_id: string
+          status: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: number
+          order_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      staff_invites: {
+        Row: {
+          created_at: string
+          email: string
+          invited_by: string | null
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          invited_by?: string | null
+          role: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          invited_by?: string | null
+          role?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           id: string
@@ -76,6 +151,7 @@ export type Database = {
           subtotal: number
           total: number
           user_id: string
+          updated_at: string
         }
         Insert: {
           address_line: string
@@ -93,6 +169,7 @@ export type Database = {
           subtotal?: number
           total?: number
           user_id: string
+          updated_at?: string
         }
         Update: {
           address_line?: string
@@ -110,6 +187,7 @@ export type Database = {
           subtotal?: number
           total?: number
           user_id?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -271,6 +349,26 @@ export type Database = {
     }
     Functions: {
       email_registered: { Args: { p_email: string }; Returns: boolean }
+      cancel_invite: { Args: { p_email: string; p_role: string }; Returns: undefined }
+      grant_access: { Args: { p_email: string; p_role: string }; Returns: string }
+      has_any_role: { Args: { _roles: string[]; _user_id: string }; Returns: boolean }
+      my_roles: { Args: never; Returns: string[] }
+      revoke_access: { Args: { p_role: string; p_user_id: string }; Returns: undefined }
+      set_order_status: { Args: { p_order_id: string; p_status: string }; Returns: undefined }
+      staff_invites_list: {
+        Args: never
+        Returns: { created_at: string; email: string; role: string }[]
+      }
+      staff_list: {
+        Args: never
+        Returns: {
+          email: string
+          full_name: string
+          last_sign_in_at: string | null
+          roles: string[]
+          user_id: string
+        }[]
+      }
       place_order: {
         Args: {
           p_address: string
@@ -296,7 +394,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "order_manager" | "catalog_manager"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -424,7 +522,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "order_manager", "catalog_manager"],
     },
   },
 } as const

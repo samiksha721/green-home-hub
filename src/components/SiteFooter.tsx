@@ -25,7 +25,7 @@ export function SiteFooter() {
             Vendor guidelines
           </Link>
           <Link to="/admin" className="transition hover:text-ink">
-            Inventory
+            Staff login
           </Link>
         </div>
       </div>

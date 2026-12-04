@@ -7,7 +7,9 @@ export const listPlants = createServerFn({ method: "GET" }).handler(async (): Pr
   const supabasePublic = createPublishableClient();
   const { data, error } = await supabasePublic
     .from("plants")
-    .select("id, name, tagline, price, tag, category, stock, image_url, description, vendor_name, service_areas")
+    .select(
+      "id, name, tagline, price, tag, category, stock, image_url, description, vendor_name, service_areas",
+    )
     .eq("active", true)
     .eq("status", "approved")
     .order("name");
@@ -27,18 +29,6 @@ export const listPlants = createServerFn({ method: "GET" }).handler(async (): Pr
   }));
 });
 
-export const adminStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase, userId } = context;
-    const { data: isAdmin } = await supabase.rpc("has_role", {
-      _user_id: userId,
-      _role: "admin",
-    });
-    const { data: adminExists } = await supabase.rpc("has_any_admin");
-    return { isAdmin: Boolean(isAdmin), adminExists: Boolean(adminExists) };
-  });
-
 export const claimShopOwnership = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -55,6 +45,15 @@ export const claimShopOwnership = createServerFn({ method: "POST" })
       .from("user_roles")
       .insert({ user_id: userId, role: "admin" });
     if (error) throw new Error(error.message);
+    const { data: who } = await supabaseAdmin.auth.admin.getUserById(userId);
+    const email = who.user?.email ?? userId;
+    await supabaseAdmin.from("access_log").insert({
+      actor_id: userId,
+      actor_email: email,
+      action: "claimed",
+      target_email: email,
+      role: "admin",
+    });
     return { status: "claimed" as const };
   });
 
@@ -73,8 +72,11 @@ export const importPlants = createServerFn({ method: "POST" })
   .inputValidator((input: { rows: ImportRow[] }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (!isAdmin) throw new Error("Only the shop admin can import plants");
+    const { data: allowed } = await supabase.rpc("has_any_role", {
+      _user_id: userId,
+      _roles: ["admin", "catalog_manager"],
+    });
+    if (!allowed) throw new Error("Only admins and catalogue managers can import plants");
 
     const categories = new Set(["Foliage", "Flowering", "Terrace"]);
     for (const [i, row] of data.rows.entries()) {

@@ -1,8 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, LogOut, Package, Store, User as UserIcon } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  Store,
+  User as UserIcon,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { firstName, useSessionUser } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
+import { useStaffRoles } from "@/lib/staff";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LocalityPicker } from "@/components/LocalityPicker";
@@ -25,6 +33,7 @@ const NAV = [
 export function SiteHeader({ showBag = true }: { showBag?: boolean }) {
   const { user } = useSessionUser();
   const { count, setOpen } = useCart();
+  const { roles } = useStaffRoles();
 
   return (
     <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
@@ -72,6 +81,13 @@ export function SiteHeader({ showBag = true }: { showBag?: boolean }) {
                     <Store /> Vendor dashboard
                   </Link>
                 </DropdownMenuItem>
+                {roles.length > 0 && (
+                  <DropdownMenuItem asChild className="rounded-xl">
+                    <Link to="/admin">
+                      <LayoutDashboard /> Admin
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="rounded-xl" onSelect={() => supabase.auth.signOut()}>
                   <LogOut /> Sign out
